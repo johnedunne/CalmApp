@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Tactile // CalmPad - All-in-One Somatic App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Space Grotesk', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brass: {
+              DEFAULT: '#d4a359',
+              light: '#f5c97a',
+              dark: '#936b28',
+              glow: 'rgba(212, 163, 89, 0.45)',
+            },
+            amber: {
+              glow: 'rgba(245, 158, 11, 0.5)',
+            },
+            surface: {
+              base: '#0a0e16',
+              card: '#0f131b',
+              elevated: '#181c24',
+              sunken: '#070a10',
+              border: '#222834',
+              borderHighlight: '#353c4d'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Prevent rubber banding and tap highlight */
+    * {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #06090e;
+      color: #e2e8f0;
+      font-family: 'Space Grotesk', sans-serif;
+      touch-action: manipulation;
+    }
+
+    /* Screws & Chassis aesthetics */
+    .chassis-screw {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #333d4e 30%, #151a24 90%);
+      box-shadow: inset 0 1px 1px rgba(255,255,255,0.15), 0 1px 2px rgba(0,0,0,0.8);
+      position: relative;
+    }
+    .chassis-screw::after {
+      content: '';
+      position: absolute;
+      top: 2.5px;
+      left: 1px;
+      width: 4px;
+      height: 1px;
+      background: #0a0e16;
+    }
+
+    /* Textured Knurling / Dot grids */
+    .knurl-texture {
+      background-image: radial-gradient(#2f3644 1px, transparent 1px);
+      background-size: 4px 4px;
+    }
+    .knurl-brass {
+      background-image: radial-gradient(#936b28 1px, transparent 1px);
+      background-size: 4px 4px;
+    }
+
+    /* LED Glows */
+    .led-amber {
+      box-shadow: 0 0 8px 2px rgba(245, 158, 11, 0.6), inset 0 0 4px #fff;
+    }
+    .led-brass {
+      box-shadow: 0 0 10px 2px rgba(212, 163, 89, 0.5), inset 0 0 4px #fef08a;
+    }
+
+    /* Fidget Button Press Depressions */
+    .fidget-btn {
+      transition: transform 0.08s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.08s ease, filter 0.08s ease;
+      cursor: pointer;
+    }
+    .fidget-btn:active, .fidget-btn.depressed {
+      transform: scale(0.94) translateY(3px);
+      filter: brightness(0.9);
+      box-shadow: inset 0 4px 8px rgba(0,0,0,0.8), 0 1px 2px rgba(0,0,0,0.5) !important;
+    }
+
+    /* Mechanical Slider Styling */
+    input[type=range] {
+      -webkit-appearance: none;
+      background: #0a0e16;
+      border: 1px solid #222834;
+      border-radius: 9999px;
+      height: 8px;
+      outline: none;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #f5c97a 20%, #d4a359 80%);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.7), 0 0 8px rgba(212, 163, 89, 0.6);
+      border: 2px solid #3d2c14;
+      cursor: pointer;
+    }
+
+    /* Custom Vertical Sliders */
+    .vertical-slider {
+      -webkit-appearance: slider-vertical;
+      writing-mode: bt-lr;
+      width: 12px;
+      height: 120px;
+    }
+
+    /* Tab switching smoothness */
+    .tab-pane {
+      display: none;
+      animation: fadeIn 0.15s ease-out forwards;
+    }
+    .tab-pane.active {
+      display: block;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Custom Scrollbar for Phone Frame */
+    .hide-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .hide-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#06090e] flex justify-center items-start sm:p-4 text-slate-200 antialiased selection:bg-amber-500/20">
+
+  <!-- Mobile Frame Container -->
+  <div id="app-shell" class="w-full max-w-[420px] bg-[#0a0e16] min-h-screen sm:min-h-[880px] sm:max-h-[920px] flex flex-col relative border-x border-[#1a202c] sm:rounded-[36px] sm:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.9),0_0_0_1px_#222834] overflow-hidden">
+
+    <!-- Top Persistent Master Chrome Bar -->
+    <header class="flex-shrink-0 z-30 px-5 pt-4 pb-3 bg-[#0d121c]/90 backdrop-blur-md border-b border-[#1c2230] flex items-center justify-between">
+      <div class="flex items-center space-x-2.5">
+        <div class="flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-[#151b26] border border-[#283244] shadow-inner">
+          <span class="w-2 h-2 rounded-full bg-amber-400 led-amber animate-pulse"></span>
+          <span class="text-[10px] font-mono tracking-widest text-amber-300 font-bold uppercase" id="status-pill">CALM // SYNC</span>
+        </div>
+        <div>
+          <h1 class="text-sm font-bold tracking-tight text-white flex items-center gap-1 font-sans">
+            Tactile
+            <span class="text-[10px] font-mono font-medium text-brass bg-brass/10 px-1.5 py-0.5 rounded border border-brass/25">MK-IV</span>
+          </h1>
+          <p class="text-[9px] font-mono tracking-wider text-slate-400 uppercase -mt-0.5">Somatic Calmpad</p>
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-2">
+        <!-- Master Sound Toggle Button -->
+        <button id="master-mute-btn" onclick="toggleMasterAudio()" title="Mute/Unmute Audio Engine" class="w-9 h-9 rounded-xl bg-[#141a24] hover:bg-[#1a2332] active:bg-[#0a0e16] border border-[#263142] flex items-center justify-center text-amber-300 shadow-md transition-colors">
+          <svg id="speaker-icon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+          </svg>
+        </button>
+
+        <!-- Quick Reset/Telemetry Modal -->
+        <button onclick="switchTab('tab-setup')" title="Hardware Setup" class="w-9 h-9 rounded-xl bg-[#141a24] hover:bg-[#1a2332] active:bg-[#0a0e16] border border-[#263142] flex items-center justify-center text-slate-400 hover:text-white shadow-md transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Subheader Telemetry Strip -->
+    <div class="bg-[#090d14] px-5 py-1.5 border-b border-[#18202d] flex items-center justify-between text-[10px] font-mono text-slate-400">
+      <span class="flex items-center gap-1.5">
+        <span class="w-1.5 h-1.5 rounded-full bg-brass/80"></span>
+        <span id="sub-mode-text">VAGAL HARMONIC // 432Hz</span>
+      </span>
+      <span class="text-brass font-bold" id="telemetry-index">RESONANCE: 94%</span>
+    </div>
+
+    <!-- Scrollable Tab Content Container -->
+    <main class="flex-1 overflow-y-auto hide-scrollbar px-4 py-4 pb-28">
+
+      <!-- ========================================== -->
+      <!-- TAB 1: FIDGET BOARD SCREEN                 -->
+      <!-- ========================================== -->
+      <section id="tab-board" class="tab-pane active space-y-4">
+
+        <!-- Top Aura Pulse Bar -->
+        <div class="bg-[#0f131b] border border-[#222834] rounded-2xl p-4 shadow-lg relative overflow-hidden">
+          <div class="chassis-screw absolute top-2.5 left-2.5"></div>
+          <div class="chassis-screw absolute top-2.5 right-2.5"></div>
+          <div class="flex items-center justify-between mb-3 text-[10px] font-mono text-slate-400 tracking-wider">
+            <span class="flex items-center gap-1.5 text-amber-300">
+              <span class="w-2 h-2 rounded-full bg-amber-400 led-amber"></span>
+              AURA PULSE // RACK 08
+            </span>
+            <span class="text-emerald-400 bg-emerald-950/40 border border-emerald-800/40 px-2 py-0.5 rounded">TENSION: DISSOLVING</span>
+          </div>
+
+          <!-- Central Harmonic Plate -->
+          <div class="flex flex-col items-center justify-center py-2">
+            <div id="aura-touch-plate" onclick="handleAuraTap()" class="fidget-btn w-20 h-20 rounded-2xl bg-gradient-to-b from-[#221c12] to-[#0c0d12] border-2 border-brass/50 flex flex-col items-center justify-center shadow-[0_8px_20px_rgba(0,0,0,0.6),inset_0_1px_2px_rgba(255,255,255,0.2)] group relative">
+              <div class="w-12 h-12 rounded-xl bg-gradient-to-tr from-brass-dark via-brass to-brass-light flex items-center justify-center shadow-inner text-[#1a1306]">
+                <svg class="w-6 h-6 animate-pulse" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18M8 7v10M4 10v4M16 7v10M20 10v4" />
+                </svg>
+              </div>
+              <span class="absolute -bottom-2 px-2 py-0.5 bg-[#090d14] border border-brass/40 rounded-full text-[8px] font-mono text-brass font-bold uppercase tracking-wider">432Hz</span>
+            </div>
+            <p class="text-[11px] font-mono text-slate-400 mt-3 tracking-widest uppercase">Tap Center • Bio-Sine Wave</p>
+          </div>
+
+          <!-- Calibration Bar -->
+          <div class="mt-3 pt-3 border-t border-[#1a212e] flex items-center justify-between text-[10px] font-mono">
+            <span class="text-slate-400">CALIBRATION GAIN</span>
+            <span class="text-amber-300 font-bold" id="gain-readout">78.4%</span>
+          </div>
+          <input type="range" min="10" max="100" value="78" class="w-full mt-1.5" oninput="updateGain(this.value)">
+        </div>
+
+        <!-- Mechanical Flip Counter Odometer -->
+        <div class="bg-[#0f131b] border border-[#222834] rounded-2xl p-3.5 flex items-center justify-between shadow-md">
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-1.5 text-[10px] font-mono text-amber-300">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+              IMPULSE TALLY
+            </div>
+            <p class="text-[10px] font-mono text-slate-400">ACOUSTIC CLICKS LOGGED</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <div class="flex bg-[#070a10] p-1.5 rounded-xl border border-[#232b3b] shadow-inner font-mono font-bold text-base text-amber-300 tracking-widest">
+              <span id="cnt-3" class="px-1.5 py-0.5 bg-[#0e131d] rounded border border-[#1b2230] mr-1">0</span>
+              <span id="cnt-2" class="px-1.5 py-0.5 bg-[#0e131d] rounded border border-[#1b2230] mr-1">1</span>
+              <span id="cnt-1" class="px-1.5 py-0.5 bg-[#0e131d] rounded border border-[#1b2230] mr-1">4</span>
+              <span id="cnt-0" class="px-1.5 py-0.5 bg-[#0e131d] rounded border border-[#1b2230]">2</span>
+            </div>
+            <button onclick="resetCounter()" title="Reset Odometer" class="w-8 h-8 rounded-lg bg-[#151c27] hover:bg-[#1f2838] border border-[#2a3445] flex items-center justify-center text-slate-400 hover:text-white transition-colors">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- 6-MODULE RETRO ANALOG TACTILE FIDGET GRID -->
+        <div class="grid grid-cols-2 gap-3">
+
+          <!-- MOD 01: Silicone Squish Dome -->
+          <div class="bg-[#0f131b] border border-[#222834] rounded-2xl p-3.5 flex flex-col items-center justify-between text-center relative shadow-md">
+            <div class="chassis-screw absolute top-2 left-2"></div>
+            <div class="w-full flex justify-between text-[9px] font-mono text-slate-400 mb-2">
+              <span>MOD 01</span>
+              <span class="text-amber-300">CARNELIAN</span>
+            </div>
+            
+            <button onclick="triggerFidget('dome', this)" class="fidget-btn w-20 h-20 rounded-full bg-gradient-to-tr from-[#9a3412] via-[#ea580c] to-[#fdba74] border-2 border-[#ffedd5]/30 shadow-[0_10px_20px_rgba(234,88,12,0.35),inset_0_-4px_8px_rgba(0,0,0,0.4),inset_0_4px_8px_rgba(255,255,255,0.6)] flex items-center justify-center my-1 relative overflow-hidden group">
+              <span class="w-6 h-6 rounded-full bg-amber-100/40 backdrop-blur-sm border border-white/60 shadow-inner"></span>
+              <span class="absolute inset-0 rounded-full bg-white/20 opacity-0 group-active:opacity-100 transition-opacity"></span>
+            </button>
+
+            <div class="mt-2">
+              <h3 class="text-xs font-bold text-white font-mono uppercase tracking-wider">Silicone Dome</h3>
+              <p class="text-[9px] font-mono text-slate-400">Resin Drop Radial</p>
+            </div>
+          </div>
+
+          <!-- MOD 02: Knurled Detent Switch -->
+          <div class="bg-[#0f131b] border border-[#222834] rounded-2xl p-3.5 flex flex-col items-center justify-between text-center relative shadow-md">
+            <div class="chassis-screw absolute top-2 right-2"></div>
+            <div class="w-full flex justify-between text-[9px] font-mono text-slate-400 mb-2">
+              <span>MOD 02</span>
+              <span class="text-brass">BRASS BEZEL</span>
+            </div>
+
+            <button onclick="triggerFidget('switch', this)" class="fidget-btn w-20 h-20 rounded-2xl bg-[#080b11] border-2 border-brass/60 knurl-brass flex flex-col items-center justify-center my-1 shadow-[0_6px_16px_rgba(0,0,0,0.8),inset_0_2px_4px_rgba(255,255,255,0.15)] relative">
+              <div id="knurled-diode" class="w-8 h-8 rounded-lg bg-[#141a24] border border-[#2e394c] flex items-center justify-center text-slate-500 shadow-inner">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+              </div>
+              <span class="text-[8px] font-mono text-slate-400 mt-1 uppercase font-bold" id="knurl-state">OFF</span>
+            </button>
+
+            <div class="mt-2">
+              <h3 class="text-xs font-bold text-white font-mono uppercase tracking-wider">Knurled Detent</h3>
+              <p class="text-[9px] font-mono text-slate-400">Mechanical Snap</p>
+            </div>
+          </div>
+
+          <!-- MOD 03: Fluted Dual-Throw Rocker -->
+          <div class="bg-[#0f131b] border border-[#222834] rounded-2xl p-3.5 flex flex-col items-center justify-between text-center relative shadow-md">
+            <div class="chassis-screw absolute bottom-2 left-2"></div>
+            <div class="w-full flex justify-between text-[9px] font-mono text-slate-400 mb-2">
+              <span>MOD 03</span>
+              <span class="text-amber-400">WOOD THUD</span>
+            </div>
+
+            <div class="w-20 h-20 bg-[#070a10] border border-[#242c3d] rounded-2xl p-1.5 flex flex-col justify-between my-1 shadow-inner">
+              <button onclick="triggerFidget('rocker_up', this)" id="rocker-top" class="fidget-btn w-full h-[32px] rounded-lg bg-gradient-to-b from-[#1b2230] to-[#121722] border border-[#2c3649] flex items-center justify-center text-slate-400 shadow-sm active:bg-amber-600/40">
+                <span class="w-4 h-1 rounded-full bg-slate-500"></span>
+              </button>
+              <button onclick="triggerFidget('rocker_down', this)" id="rocker-bottom" class="fidget-btn w-full h-[32px] rounded-lg bg-gradient-to-b from-[#121722] to-[#0c1017] border border-[#2c3649] flex items-center justify-center text-slate-400 shadow-sm">
+                <span class="w-4 h-1 rounded-full bg-slate-600"></span>
+              </button>
+            </div>
+
+            <div class="mt-2">
+              <h3 class="text-xs font-bold text-white font-mono uppercase tracking-wider">Fluted Rocker</h3>
+              <p class="text-[9px] font-mono text-slate-400">Dual Throw Thud</p>
+            </div>
+          </div>
+
+          <!-- MOD 04: Vintage MX Terminal Keycap -->
+          <div class="bg-[#0f131b] border border-[#222834] rounded-2xl p-3.5 flex flex-col items-center justify-between text-center relative shadow-md">
+            <div class="chassis-screw absolute bottom-2 right-2"></div>
+            <div class="w-full flex justify-between text-[9px] font-mono text-slate-400 mb-2">
+              <span>MOD 04</span>
+              <span class="text-amber-300 font-mono">CHERRY 432</span>
+            </div>
+
+            <button onclick="triggerFidget('keycap', this)" class="fidget-btn w-20 h-20 rounded-2xl bg-[#080c13] border border-[#263144] p-1.5 flex flex-col items-center justify-center my-1 shadow-[0_8px_16px_rgba(0,0,0,0.8)]">
+              <div class="w-full h-full rounded-xl bg-gradient-to-b from-[#1b2331] to-[#10151f] border-t border-[#3b475e] border-b border-[#080a0f] flex flex-col items-center justify-center shadow-md">
+                <span class="text-[10px] font-bold font-mono text-amber-300 tracking-wider">EXHALE</span>
+                <span class="text-[8px] font-mono text-slate-400">432 Hz</span>
+              </div>
+            </button>
+
+            <div class="mt-2">
+              <h3 class="text-xs font-bold text-white font-mono uppercase tracking-wider">Clack Key</h3>
+              <p class="text-[9px] font-mono text-slate-400">Deep MX Travel</p>
+            </div>
+          </div>
+
+          <!-- MOD 05: Knurled Ratchet Roller -->
+          <div class="bg-[#0f131b] border border-[#222834] rounded-2xl p-3.5 flex flex-col items-center justify-between text-center relative shadow-md">
+            <div class="w-full flex justify-between text-[9px] font-mono text-slate-400 mb-2">
+              <span>MOD 05</span>
+              <span class="text-brass">CYLINDER</span>
+            </div>
+
+            <div onclick="triggerFidget('ratchet', this)" class="fidget-btn w-20 h-20 bg-[#07090f] border border-[#222938] rounded-2xl p-2 flex items-center justify-center my-1 shadow-inner cursor-pointer group">
+              <div class="w-full h-12 bg-gradient-to-r from-brass-dark via-brass-light to-brass-dark rounded-lg flex items-center justify-around px-1 shadow-[0_3px_8px_rgba(0,0,0,0.7)] border-y border-brass/50 overflow-hidden relative">
+                <div class="w-0.5 h-full bg-[#3d2b12]"></div>
+                <div class="w-0.5 h-full bg-[#3d2b12]"></div>
+                <div class="w-0.5 h-full bg-[#3d2b12]"></div>
+                <div class="w-0.5 h-full bg-[#3d2b12]"></div>
+                <div class="w-0.5 h-full bg-[#3d2b12]"></div>
+              </div>
+            </div>
+
+            <div class="mt-2">
+              <h3 class="text-xs font-bold text-white font-mono uppercase tracking-wider">Ratchet Roller</h3>
+              <p class="text-[9px] font-mono text-slate-400">Thumb Detent Wheel</p>
+            </div>
+          </div>
+
+          <!-- MOD 06: Harmonic Jade Plate -->
+          <div class="bg-[#0f131b] border border-[#222834] rounded-2xl p-3.5 flex flex-col items-center justify-between text-center relative shadow-md">
+            <div class="w-full flex justify-between text-[9px] font-mono text-slate-400 mb-2">
+              <span>MOD 06</span>
+              <span class="text-emerald-400">SINGING BOWL</span>
+            </div>
+
+            <button onclick="triggerFidget('jade', this)" class="fidget-btn w-20 h-20 rounded-2xl bg-gradient-to-b from-[#142822] via-[#0b1b16] to-[#06110e] border-2 border-emerald-600/40 p-2 flex flex-col items-center justify-center my-1 shadow-[0_8px_20px_rgba(5,150,105,0.2)] group">
+              <div class="w-9 h-9 rounded-full bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 21a9 9 0 100-18 9 9 0 000 18z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v6m-3-3h6" />
+                </svg>
+              </div>
+              <span class="text-[8px] font-mono text-emerald-400 mt-1 uppercase">432 Hz</span>
+            </button>
+
+            <div class="mt-2">
+              <h3 class="text-xs font-bold text-white font-mono uppercase tracking-wider">Harmonic Jade</h3>
+              <p class="text-[9px] font-mono text-slate-400">Resonance Plate</p>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Somatic Touch Sync Banner -->
+        <div class="bg-gradient-to-r from-[#141a24] to-[#0f131b] border border-[#242f42] rounded-2xl p-3.5 flex items-center space-x-3 shadow-md">
+          <div class="w-10 h-10 rounded-xl bg-brass/10 border border-brass/30 flex items-center justify-center text-brass flex-shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </div>
+          <div>
+            <h4 class="text-xs font-bold text-white">Somatic Touch Rhythm</h4>
+            <p class="text-[10px] text-slate-400">Press in sync with your breath. Feel the haptic gravity & calming harmonic acoustic waves.</p>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB 2: SENSORY SOUND CONSOLE SCREEN        -->
+      <!-- ========================================== -->
+      <section id="tab-sound" class="tab-pane space-y-4">
+
+        <!-- Dual Backlit RMS VU Meter -->
+        <div class="bg-[#0f131b] border border-[#222834] rounded-2xl p-4 shadow-lg relative overflow-hidden">
+          <div class="chassis-screw absolute top-2.5 left-2.5"></div>
+          <div class="chassis-screw absolute top-2.5 right-2.5"></div>
+          
+          <div class="flex items-center justify-between mb-3 text-[10px] font-mono text-slate-400 tracking-wider">
+            <span class="text-amber-300">MONITOR // DUAL RMS METER</span>
+            <span class="text-brass">CLASS-A FILAMENT</span>
+          </div>
+
+          <!-- Meters Frame -->
+          <div class="grid grid-cols-2 gap-3 bg-[#07090e] border border-[#1d2432] rounded-xl p-3 shadow-inner">
+            <!-- Left Channel Meter -->
+            <div class="flex flex-col items-center">
+              <div class="w-full h-16 bg-[#12160d] border border-amber-900/30 rounded-lg relative overflow-hidden flex items-end justify-center pb-1">
+                <div class="absolute inset-0 bg-radial from-amber-400/10 via-transparent to-transparent"></div>
+                <!-- Needle -->
+                <div id="meter-needle-left" class="w-0.5 h-14 bg-gradient-to-t from-brass via-amber-400 to-amber-200 origin-bottom transform -rotate-12 transition-transform duration-100 shadow-[0_0_6px_#f59e0b]"></div>
+                <!-- Needle pivot pin -->
+                <div class="w-3 h-3 rounded-full bg-brass border border-[#2d2212] absolute -bottom-1"></div>
+              </div>
+              <span class="text-[9px] font-mono text-slate-400 mt-1">LEFT CH (VU)</span>
+            </div>
+
+            <!-- Right Channel Meter -->
+            <div class="flex flex-col items-center">
+              <div class="w-full h-16 bg-[#12160d] border border-amber-900/30 rounded-lg relative overflow-hidden flex items-end justify-center pb-1">
+                <div class="absolute inset-0 bg-radial from-amber-400/10 via-transparent to-transparent"></div>
+                <!-- Needle -->
+                <div id="meter-needle-right" class="w-0.5 h-14 bg-gradient-to-t from-brass via-amber-400 to-amber-200 origin-bottom transform rotate-6 transition-transform duration-100 shadow-[0_0_6px_#f59e0b]"></div>
+                <!-- Needle pivot pin -->
+                <div class="w-3 h-3 rounded-full bg-brass border border-[#2d2212] absolute -bottom-1"></div>
+              </div>
+              <span class="text-[9px] font-mono text-slate-400 mt-1">RIGHT CH (VU)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary Acoustic Engine Selector -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-[10px] font-mono px-1">
+            <span class="text-slate-400">ACOUSTIC PROFILE MATRIX</span>
+            <span class="text-amber-300">SOLO ACTIVE</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <!-- Brown Noise -->
+            <button onclick="setSoundProfile('brown', this)" class="sound-profile-card active p-3 rounded-xl bg-[#141a24] border-2 border-brass/70 text-left flex items-start justify-between shadow-md transition-all">
+              <div>
+                <div class="text-[9px] font-mono text-amber-300">01 // BRWN</div>
+                <div class="text-xs font-bold text-white mt-0.5">Brown Noise</div>
+                <p class="text-[9px] text-slate-400 leading-tight mt-1">Deep waterfall roar</p>
+              </div>
+              <span class="w-2 h-2 rounded-full bg-amber-400 led-amber mt-1"></span>
+            </button>
+
+            <!-- Warm Rain -->
+            <button onclick="setSoundProfile('rain', this)" class="sound-profile-card p-3 rounded-xl bg-[#0f131b] border border-[#222834] text-left flex items-start justify-between shadow-md hover:border-slate-500 transition-all">
+              <div>
+                <div class="text-[9px] font-mono text-slate-400">02 // RAIN</div>
+                <div class="text-xs font-bold text-white mt-0.5">Warm Rain</div>
+                <p class="text-[9px] text-slate-400 leading-tight mt-1">Soft tin roof patter</p>
+              </div>
+              <span class="w-2 h-2 rounded-full bg-slate-600 mt-1"></span>
+            </button>
+
+            <!-- Singing Bowls -->
+            <button onclick="setSoundProfile('bowls', this)" class="sound-profile-card p-3 rounded-xl bg-[#0f131b] border border-[#222834] text-left flex items-start justify-between shadow-md hover:border-slate-500 transition-all">
+              <div>
+                <div class="text-[9px] font-mono text-slate-400">03 // BOWL</div>
+                <div class="text-xs font-bold text-white mt-0.5">Singing Bowls</div>
+                <p class="text-[9px] text-slate-400 leading-tight mt-1">216Hz & 432Hz brass</p>
+              </div>
+              <span class="w-2 h-2 rounded-full bg-slate-600 mt-1"></span>
+            </button>
+
+            <!-- Vacuum Tube Hum -->
+            <button onclick="setSoundProfile('tube', this)" class="sound-profile-card p-3 rounded-xl bg-[#0f131b] border border-[#222834] text-left flex items-start justify-between shadow-md hover:border-slate-500 transition-all">
+              <div>
+                <div class="text-[9px] font-mono text-slate-400">04 // TUBE</div>
+                <div class="text-xs font-bold text-white mt-0.5">Mechanical Hum</div>
+                <p class="text-[9px] text-slate-400 leading-tight mt-1">60Hz transformer tone</p>
+              </div>
+              <span class="w-2 h-2 rounded-full bg-slate-600 mt-1"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 4-Channel Analog Summing Faders -->
+        <div class="bg-[#0f131b] border border-[#222834] rounded-2xl p-4 shadow-lg">
+          <div class="flex items-center justify-between text-[10px] font-mono text-slate-400 mb-3">
+            <span class="flex items-center gap-1.5 text-white font-bold">
+              <span class="w-2 h-2 rounded-full bg-brass"></span>
+              4-CHANNEL SUMMING BUS
+            </span>
+            <button onclick="playPulseAudio()" class="px-2 py-0.5 rounded bg-brass/20 text-brass border border-brass/40 text-[9px] font-mono hover:bg-brass/30 active:scale-95 transition-all">TEST BUS</button>
+          </div>
+
+          <div class="grid grid-cols-4 gap-2 pt-2 text-center">
+            <!-- Fader 1 -->
+            <div class="flex flex-col items-center">
+              <span class="text-[9px] font-mono text-amber-300 font-bold mb-1" id="fader-val-1">75%</span>
+              <input type="range" orient="vertical" min="0" max="100" value="75" class="vertical-slider" oninput="document.getElementById('fader-val-1').innerText=this.value+'%'">
+              <span class="text-[8px] font-mono text-slate-400 mt-2">40Hz SUB</span>
+            </div>
+
+            <!-- Fader 2 -->
+            <div class="flex flex-col items-center">
+              <span class="text-[9px] font-mono text-slate-300 font-bold mb-1" id="fader-val-2">50%</span>
+              <input type="range" orient="vertical" min="0" max="100" value="50" class="vertical-slider" oninput="document.getElementById('fader-val-2').innerText=this.value+'%'">
+              <span class="text-[8px] font-mono text-slate-400 mt-2">RAIN</span>
+            </div>
+
+            <!-- Fader 3 -->
+            <div class="flex flex-col items-center">
+              <span class="text-[9px] font-mono text-slate-300 font-bold mb-1" id="fader-val-3">65%</span>
+              <input type="range" orient="vertical" min="0" max="100" value="65" class="vertical-slider" oninput="document.getElementById('fader-val-3').innerText=this.value+'%'">
+              <span class="text-[8px] font-mono text-slate-400 mt-2">TAPE SAT</span>
+            </div>
+
+            <!-- Fader 4 -->
+            <div class="flex flex-col items-center">
+              <span class="text-[9px] font-mono text-slate-300 font-bold mb-1" id="fader-val-4">40%</span>
+              <input type="range" orient="vertical" min="0" max="100" value="40" class="vertical-slider" oninput="document.getElementById('fader-val-4').innerText=this.value+'%'">
+              <span class="text-[8px] font-mono text-slate-400 mt-2">CHIME</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5-4-3-2-1 Grounding Sequence Field Protocol -->
+        <div class="bg-[#0f131b] border border-[#222834] rounded-2xl p-4 shadow-md">
+          <div class="flex items-center justify-between text-[10px] font-mono text-slate-400 mb-2">
+            <span class="text-amber-300 font-bold flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+              FIELD PROTOCOL // 5-4-3-2-1
+            </span>
+            <span class="text-slate-400">SOMATIC ANCHOR</span>
+          </div>
+
+          <!-- Step Selector -->
+          <div class="grid grid-cols-5 gap-1.5 my-2">
+            <button onclick="setGroundingStep(5)" id="g-step-5" class="py-1 rounded bg-amber-500/20 border border-amber-500/50 text-amber-300 font-mono text-xs font-bold">5 SEE</button>
+            <button onclick="setGroundingStep(4)" id="g-step-4" class="py-1 rounded bg-[#0a0e16] border border-[#1f2838] text-slate-400 font-mono text-xs hover:border-slate-500">4 TOUCH</button>
+            <button onclick="setGroundingStep(3)" id="g-step-3" class="py-1 rounded bg-[#0a0e16] border border-[#1f2838] text-slate-400 font-mono text-xs hover:border-slate-500">3 HEAR</button>
+            <button onclick="setGroundingStep(2)" id="g-step-2" class="py-1 rounded bg-[#0a0e16] border border-[#1f2838] text-slate-400 font-mono text-xs hover:border-slate-500">2 SMELL</button>
+            <button onclick="setGroundingStep(1)" id="g-step-1" class="py-1 rounded bg-[#0a0e16] border border-[#1f2838] text-slate-400 font-mono text-xs hover:border-slate-500">1 TASTE</button>
+          </div>
+
+          <div id="grounding-card-content" class="bg-[#07090e] border border-[#1a212e] rounded-xl p-3 mt-2 text-xs">
+            <div class="text-amber-300 font-bold font-mono text-[11px] mb-1">PHASE 5: IDENTIFY 5 PHYSICAL OBJECTS</div>
+            <p class="text-slate-300 leading-relaxed text-[11px]">Scan your immediate space. Note 5 distinct textures or materials (wood desk, cold glass, fabric weave, metal rim, paper sheet).</p>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB 3: BREATHING RHYTHM SCREEN             -->
+      <!-- ========================================== -->
+      <section id="tab-breathe" class="tab-pane space-y-4">
+
+        <!-- Pattern Switcher Chips -->
+        <div class="flex items-center justify-between gap-1.5 p-1 bg-[#090d14] rounded-xl border border-[#1f2838] text-[10px] font-mono">
+          <button onclick="setBreathPattern('box', this)" class="breath-chip active flex-1 py-1.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold">BOX 4·4·4·4</button>
+          <button onclick="setBreathPattern('vagus', this)" class="breath-chip flex-1 py-1.5 rounded-lg text-slate-400 hover:text-white">4-7-8 VAGUS</button>
+          <button onclick="setBreathPattern('coherent', this)" class="breath-chip flex-1 py-1.5 rounded-lg text-slate-400 hover:text-white">5.5s COHERENT</button>
+        </div>
+
+        <!-- Pneumatic Chrono Gauge Dial -->
+        <div class="bg-[#0f131b] border border-[#222834] rounded-2xl p-5 shadow-lg relative flex flex-col items-center justify-center overflow-hidden">
+          <div class="chassis-screw absolute top-3 left-3"></div>
+          <div class="chassis-screw absolute top-3 right-3"></div>
+          <div class="chassis-screw absolute bottom-3 left-3"></div>
+          <div class="chassis-screw absolute bottom-3 right-3"></div>
+
+          <div class="text-[10px] font-mono text-slate-400 tracking-wider mb-2">PNEUMATIC CHRONO // BARO-SENSE</div>
+
+          <!-- Circular Expanding Ring Gauge -->
+          <div class="relative w-56 h-56 flex items-center justify-center my-3">
+            <!-- Static Outer Brass Tick Marks -->
+            <svg class="absolute inset-0 w-full h-full text-slate-800" viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="46" fill="none" stroke="#1c2534" stroke-width="2" stroke-dasharray="2, 4"/>
+            </svg>
+
+            <!-- Animated Golden Breathing Arc Indicator -->
+            <svg class="absolute inset-0 w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+              <circle id="breath-progress-circle" cx="50" cy="50" r="42" fill="none" stroke="url(#brass-grad)" stroke-width="4" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="132" class="transition-all duration-300"/>
+              <defs>
+                <linearGradient id="brass-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#f5c97a"/>
+                  <stop offset="50%" stop-color="#d4a359"/>
+                  <stop offset="100%" stop-color="#936b28"/>
+                </linearGradient>
+              </defs>
+            </svg>
+
+            <!-- Central Sunken Thumb Touch Plate -->
+            <div id="breath-touchplate" onclick="toggleBreathCycle()" class="w-36 h-36 rounded-2xl bg-gradient-to-b from-[#181d28] via-[#0f131c] to-[#07090e] border-2 border-[#2b3548] flex flex-col items-center justify-center shadow-[inset_0_4px_8px_rgba(0,0,0,0.8),0_10px_25px_rgba(0,0,0,0.6)] cursor-pointer group active:scale-95 transition-transform">
+              <div id="breath-icon-glow" class="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-300 transition-all duration-700">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <span id="breath-action-label" class="text-base font-bold font-mono text-white mt-1 tracking-wider uppercase">INHALE</span>
+              <span id="breath-timer-count" class="text-xs font-mono text-brass font-bold">1.4 s</span>
+              <span class="text-[8px] font-mono text-slate-400 mt-0.5">REST THUMB</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 mt-1">
+            <span class="w-2 h-2 rounded-full bg-amber-400 led-amber animate-ping"></span>
+            <span id="breath-phase-desc" class="text-[10px] font-mono text-slate-300 uppercase tracking-wider">EXPANDING LUNG CAVITY</span>
+          </div>
+        </div>
+
+        <!-- Session Runtime & Telemetry Panel -->
+        <div class="bg-[#0f131b] border border-[#222834] rounded-2xl p-4 shadow-md flex items-center justify-between">
+          <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-xl bg-[#080b11] border border-[#242d3d] flex items-center justify-center text-amber-300 shadow-inner">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <div>
+              <div class="text-[9px] font-mono text-slate-400">SESSION RUNTIME</div>
+              <div class="text-xl font-bold font-mono text-white" id="session-stopwatch">04:12</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1">
+            <button onclick="adjustRuntime(-60)" class="px-2.5 py-1 rounded-lg bg-[#141a24] border border-[#263142] text-xs font-mono text-slate-300 hover:text-white">- 1m</button>
+            <button onclick="adjustRuntime(60)" class="px-2.5 py-1 rounded-lg bg-[#141a24] border border-[#263142] text-xs font-mono text-slate-300 hover:text-white">+ 1m</button>
+          </div>
+        </div>
+
+        <!-- Autonomic Brake Status -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-[#0f131b] border border-[#222834] rounded-xl p-3">
+            <div class="text-[9px] font-mono text-slate-400">RESONANCE INDEX</div>
+            <div class="text-lg font-bold font-mono text-amber-300 mt-0.5">0.82 <span class="text-xs text-slate-400">Hz</span></div>
+            <p class="text-[8px] font-mono text-emerald-400 mt-1">OPTIMAL SINE LOCK</p>
+          </div>
+          <div class="bg-[#0f131b] border border-[#222834] rounded-xl p-3">
+            <div class="text-[9px] font-mono text-slate-400">AUTONOMIC TONE</div>
+            <div class="text-xs font-bold text-white mt-1">Parasympathetic</div>
+            <p class="text-[8px] font-mono text-amber-300 mt-1">VAGAL BRAKE ACTIVE</p>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB 4: HAPTIC CUSTOMIZER SCREEN            -->
+      <!-- ========================================== -->
+      <section id="tab-setup" class="tab-pane space-y-4">
+
+        <!-- Calibration Bench Header -->
+        <div class="bg-[#0f131b] border border-[#222834] rounded-2xl p-4 shadow-lg relative">
+          <div class="chassis-screw absolute top-2.5 left-2.5"></div>
+          <div class="chassis-screw absolute top-2.5 right-2.5"></div>
+
+          <div class="flex items-center justify-between text-[10px] font-mono text-slate-400 mb-2">
+            <span class="text-amber-300 font-bold">TACTILE LAB // REV 3.4</span>
+            <span class="text-amber-400 bg-amber-950/40 border border-amber-800/40 px-2 py-0.5 rounded">ACTUATOR ARMED</span>
+          </div>
+
+          <h2 class="text-base font-bold text-white tracking-tight">Tactile Mechanical Calibration</h2>
+          <p class="text-xs text-slate-400 mt-1">Adjust surface micro-grit texture, solenoid travel depth, and spring bias return resistance.</p>
+        </div>
+
+        <!-- Substrate Profiles -->
+        <div class="space-y-2">
+          <span class="text-[10px] font-mono text-slate-400 px-1">TACTILE SUBSTRATE PROFILE</span>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="setSubstrate('silicone', this)" class="substrate-btn active p-3 rounded-xl bg-[#141a24] border-2 border-brass/70 text-left shadow-md transition-all">
+              <div class="flex items-center justify-between">
+                <span class="text-[9px] font-mono text-amber-300">#01 DOME</span>
+                <span class="w-2 h-2 rounded-full bg-amber-400 led-amber"></span>
+              </div>
+              <div class="text-xs font-bold text-white mt-1">Silicone Dome</div>
+              <p class="text-[8px] font-mono text-slate-400">DAMPED // 42A</p>
+            </button>
+
+            <button onclick="setSubstrate('metal', this)" class="substrate-btn p-3 rounded-xl bg-[#0f131b] border border-[#222834] text-left shadow-md hover:border-slate-500 transition-all">
+              <div class="flex items-center justify-between">
+                <span class="text-[9px] font-mono text-slate-400">#02 METAL</span>
+                <span class="w-2 h-2 rounded-full bg-slate-600"></span>
+              </div>
+              <div class="text-xs font-bold text-white mt-1">Knurled Metal</div>
+              <p class="text-[8px] font-mono text-slate-400">MILLED BRASS</p>
+            </button>
+
+            <button onclick="setSubstrate('keycap', this)" class="substrate-btn p-3 rounded-xl bg-[#0f131b] border border-[#222834] text-left shadow-md hover:border-slate-500 transition-all">
+              <div class="flex items-center justify-between">
+                <span class="text-[9px] font-mono text-slate-400">#03 KEYCAP</span>
+                <span class="w-2 h-2 rounded-full bg-slate-600"></span>
+              </div>
+              <div class="text-xs font-bold text-white mt-1">Vintage Keycap</div>
+              <p class="text-[8px] font-mono text-slate-400">PBT SPHERICAL</p>
+            </button>
+
+            <button onclick="setSubstrate('rocker', this)" class="substrate-btn p-3 rounded-xl bg-[#0f131b] border border-[#222834] text-left shadow-md hover:border-slate-500 transition-all">
+              <div class="flex items-center justify-between">
+                <span class="text-[9px] font-mono text-slate-400">#04 ROCKER</span>
+                <span class="w-2 h-2 rounded-full bg-slate-600"></span>
+              </div>
+              <div class="text-xs font-bold text-white mt-1">Ribbed Rocker</div>
+              <p class="text-[8px] font-mono text-slate-400">BI-STABLE DETENT</p>
+            </button>
+          </div>
+        </div>
+
+        <!-- Precision Calibration Sliders -->
+        <div class="bg-[#0f131b] border border-[#222834] rounded-2xl p-4 shadow-md space-y-4">
+          <!-- Slider 1 -->
+          <div>
+            <div class="flex justify-between text-[10px] font-mono mb-1">
+              <span class="text-slate-300">SURFACE MICRO-GRIT</span>
+              <span class="text-amber-300 font-bold" id="grit-val">180 µm</span>
+            </div>
+            <input type="range" min="40" max="400" value="180" class="w-full" oninput="document.getElementById('grit-val').innerText=this.value+' µm'">
+            <div class="flex justify-between text-[8px] font-mono text-slate-500 mt-1">
+              <span>SMOOTH (40µm)</span>
+              <span>MATTE</span>
+              <span>COARSE (400µm)</span>
+            </div>
+          </div>
+
+          <!-- Slider 2 -->
+          <div>
+            <div class="flex justify-between text-[10px] font-mono mb-1">
+              <span class="text-slate-300">ACTUATION TRAVEL DEPTH</span>
+              <span class="text-amber-300 font-bold" id="travel-val">3.2 mm</span>
+            </div>
+            <input type="range" min="10" max="50" value="32" class="w-full" oninput="document.getElementById('travel-val').innerText=(this.value/10).toFixed(1)+' mm'">
+            <div class="flex justify-between text-[8px] font-mono text-slate-500 mt-1">
+              <span>1.0mm HAIR</span>
+              <span>2.5mm MID</span>
+              <span>5.0mm DEEP</span>
+            </div>
+          </div>
+
+          <!-- Slider 3 -->
+          <div>
+            <div class="flex justify-between text-[10px] font-mono mb-1">
+              <span class="text-slate-300">SPRING BIAS (GRAM-FORCE)</span>
+              <span class="text-amber-300 font-bold" id="force-val">58 cN</span>
+            </div>
+            <input type="range" min="30" max="100" value="58" class="w-full" oninput="document.getElementById('force-val').innerText=this.value+' cN'">
+            <div class="flex justify-between text-[8px] font-mono text-slate-500 mt-1">
+              <span>FEATHER (30cN)</span>
+              <span>LINEAR</span>
+              <span>CLACK (100cN)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Acoustic Tone Tuning Waveform Box -->
+        <div class="bg-[#0f131b] border border-[#222834] rounded-2xl p-4 shadow-md">
+          <div class="flex items-center justify-between text-[10px] font-mono text-slate-400 mb-2">
+            <span class="text-brass font-bold">ACOUSTIC CAVITY TUNER</span>
+            <span class="text-amber-300" id="freq-readout">148 Hz // THUD</span>
+          </div>
+
+          <div class="h-14 bg-[#07090e] border border-[#1e2635] rounded-xl flex items-center justify-center p-2 relative overflow-hidden">
+            <svg class="w-full h-full text-brass" viewBox="0 0 300 40" fill="none">
+              <path id="sine-path" d="M0,20 Q37.5,5 75,20 T150,20 T225,20 T300,20" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+
+          <input type="range" min="60" max="380" value="148" class="w-full mt-3" oninput="updateTunerFreq(this.value)">
+          <div class="flex justify-between text-[8px] font-mono text-slate-500 mt-1">
+            <span>60Hz (BASS)</span>
+            <span>180Hz (THOCK)</span>
+            <span>380Hz (CLICK)</span>
+          </div>
+        </div>
+
+        <!-- Save Preset Action Button -->
+        <button onclick="savePresetNotification()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-brass-dark via-brass to-brass-light text-[#120e06] font-mono font-bold text-xs uppercase tracking-wider shadow-[0_4px_16px_rgba(212,163,89,0.35)] flex items-center justify-center gap-2 active:scale-[0.98] transition-all">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/>
+          </svg>
+          Save Calibration to EEPROM
+        </button>
+
+      </section>
+
+    </main>
+
+    <!-- Bottom Persistent Dock / Tab Navigation Bar -->
+    <nav class="absolute bottom-0 left-0 right-0 z-40 bg-[#0d121c]/95 backdrop-blur-lg border-t border-[#1e2534] px-3 pt-2 pb-5 flex items-center justify-around">
+
+      <!-- Tab: Board -->
+      <button onclick="switchTab('tab-board')" id="btn-tab-board" class="tab-nav-btn group flex flex-col items-center py-1 px-3 rounded-xl transition-all text-amber-300">
+        <div class="p-1 rounded-lg group-hover:bg-[#192231] transition-colors relative">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h8m-8 6h16"/>
+          </svg>
+          <span class="tab-indicator absolute -bottom-1 left-1/2 -translate-x-1/2 w-4 h-0.5 bg-amber-400 rounded-full"></span>
+        </div>
+        <span class="text-[9px] font-mono uppercase tracking-widest font-bold mt-0.5">BOARD</span>
+      </button>
+
+      <!-- Tab: Sound -->
+      <button onclick="switchTab('tab-sound')" id="btn-tab-sound" class="tab-nav-btn group flex flex-col items-center py-1 px-3 rounded-xl transition-all text-slate-400 hover:text-slate-200">
+        <div class="p-1 rounded-lg group-hover:bg-[#192231] transition-colors relative">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 100-6 3 3 0 000 6z"/>
+          </svg>
+          <span class="tab-indicator hidden absolute -bottom-1 left-1/2 -translate-x-1/2 w-4 h-0.5 bg-amber-400 rounded-full"></span>
+        </div>
+        <span class="text-[9px] font-mono uppercase tracking-widest font-bold mt-0.5">SOUND</span>
+      </button>
+
+      <!-- Tab: Breathe -->
+      <button onclick="switchTab('tab-breathe')" id="btn-tab-breathe" class="tab-nav-btn group flex flex-col items-center py-1 px-3 rounded-xl transition-all text-slate-400 hover:text-slate-200">
+        <div class="p-1 rounded-lg group-hover:bg-[#192231] transition-colors relative">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          <span class="tab-indicator hidden absolute -bottom-1 left-1/2 -translate-x-1/2 w-4 h-0.5 bg-amber-400 rounded-full"></span>
+        </div>
+        <span class="text-[9px] font-mono uppercase tracking-widest font-bold mt-0.5">BREATHE</span>
+      </button>
+
+      <!-- Tab: Setup -->
+      <button onclick="switchTab('tab-setup')" id="btn-tab-setup" class="tab-nav-btn group flex flex-col items-center py-1 px-3 rounded-xl transition-all text-slate-400 hover:text-slate-200">
+        <div class="p-1 rounded-lg group-hover:bg-[#192231] transition-colors relative">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+          <span class="tab-indicator hidden absolute -bottom-1 left-1/2 -translate-x-1/2 w-4 h-0.5 bg-amber-400 rounded-full"></span>
+        </div>
+        <span class="text-[9px] font-mono uppercase tracking-widest font-bold mt-0.5">SETUP</span>
+      </button>
+
+    </nav>
+
+  </div>
+
+  <!-- Notification Toast for Save / Feedback -->
+  <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 px-4 py-2 bg-[#1b2331] border border-brass text-amber-300 text-xs font-mono rounded-xl shadow-2xl transition-all duration-300 opacity-0 pointer-events-none z-50 flex items-center gap-2">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toast-message">Calibration Saved</span>
+  </div>
+
+  <!-- COMPLETE CLIENT-SIDE AUDIO SYNTHESIS & APP CONTROLLER -->
+  <script>
+    // --- 1. WEB AUDIO API SYNTHESIZER ENGINE ---
+    let audioCtx = null;
+    let isMasterMuted = false;
+    let masterGain = null;
+    let totalPressCount = 142;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.setValueAtTime(0.75, audioCtx.currentTime);
+        masterGain.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function toggleMasterAudio() {
+      initAudio();
+      isMasterMuted = !isMasterMuted;
+      const btn = document.getElementById('master-mute-btn');
+      const icon = document.getElementById('speaker-icon');
+      if (isMasterMuted) {
+        masterGain.gain.setValueAtTime(0, audioCtx.currentTime);
+        btn.classList.add('text-slate-500');
+        btn.classList.remove('text-amber-300');
+        icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>';
+        showToast("Audio Muted");
+      } else {
+        masterGain.gain.setValueAtTime(0.75, audioCtx.currentTime);
+        btn.classList.remove('text-slate-500');
+        btn.classList.add('text-amber-300');
+        icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>';
+        playOrganicTone(432, 'sine', 0.25, 0.4);
+        showToast("Audio Active // 432Hz");
+      }
+    }
+
+    // Organic synthesizer for soothing mechanical clicks & resonance
+    function playOrganicTone(frequency, type = 'sine', duration = 0.2, volume = 0.5) {
+      if (isMasterMuted) return;
+      initAudio();
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        
+        osc.type = type;
+        osc.frequency.setValueAtTime(frequency, audioCtx.currentTime);
+        
+        // Gentle exponential decay curve for calm acoustic profile
+        gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+
+        osc.connect(gain);
+        gain.connect(masterGain);
+
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+
+        bumpVUMeters();
+      } catch (e) {
+        console.warn('AudioContext error:', e);
+      }
+    }
+
+    // Brown noise pulse for deep waterfall sensations
+    function playNoiseBurst(duration = 0.15, filterFreq = 220) {
+      if (isMasterMuted) return;
+      initAudio();
+      try {
+        const bufferSize = audioCtx.sampleRate * duration;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        let lastOut = 0.0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          data[i] = (lastOut + (0.02 * white)) / 1.02;
+          lastOut = data[i];
+          data[i] *= 3.5;
+        }
+
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(filterFreq, audioCtx.currentTime);
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(masterGain);
+
+        noise.start();
+        bumpVUMeters();
+      } catch (e) {}
+    }
+
+    function bumpVUMeters() {
+      const leftNeedle = document.getElementById('meter-needle-left');
+      const rightNeedle = document.getElementById('meter-needle-right');
+      if (leftNeedle && rightNeedle) {
+        const randDegL = Math.floor(Math.random() * 24) - 4;
+        const randDegR = Math.floor(Math.random() * 24) - 4;
+        leftNeedle.style.transform = `rotate(${randDegL}deg)`;
+        rightNeedle.style.transform = `rotate(${randDegR}deg)`;
+        setTimeout(() => {
+          leftNeedle.style.transform = `rotate(-14deg)`;
+          rightNeedle.style.transform = `rotate(-10deg)`;
+        }, 180);
+      }
+    }
+
+    // --- 2. FIDGET INTERACTIONS & COUNTER ---
+    function incrementCounter() {
+      totalPressCount++;
+      const str = totalPressCount.toString().padStart(4, '0');
+      document.getElementById('cnt-0').innerText = str[3];
+      document.getElementById('cnt-1').innerText = str[2];
+      document.getElementById('cnt-2').innerText = str[1];
+      document.getElementById('cnt-3').innerText = str[0];
+    }
+
+    function resetCounter() {
+      totalPressCount = 0;
+      ['cnt-0','cnt-1','cnt-2','cnt-3'].forEach(id => document.getElementById(id).innerText = '0');
+      playOrganicTone(320, 'sine', 0.15, 0.3);
+      showToast("Odometer Reset to 0000");
+    }
+
+    function handleAuraTap() {
+      incrementCounter();
+      playOrganicTone(432, 'sine', 0.8, 0.6);
+      playNoiseBurst(0.1, 140);
+      showToast("432Hz Harmonic Sine Latched");
+    }
+
+    function triggerFidget(type, element) {
+      incrementCounter();
+
+      switch (type) {
+        case 'dome':
+          // Silicone squish: soft low pitch drop
+          playOrganicTone(180, 'sine', 0.22, 0.5);
+          playOrganicTone(120, 'triangle', 0.15, 0.3);
+          break;
+        case 'switch':
+          // Mechanical detent snap
+          const diode = document.getElementById('knurled-diode');
+          const stateLabel = document.getElementById('knurl-state');
+          const isArmed = stateLabel.innerText === 'ON';
+          if (isArmed) {
+            stateLabel.innerText = 'OFF';
+            stateLabel.classList.remove('text-brass');
+            stateLabel.classList.add('text-slate-400');
+            diode.classList.remove('text-amber-300', 'bg-amber-950/60');
+            diode.classList.add('text-slate-500', 'bg-[#141a24]');
+            playOrganicTone(520, 'square', 0.05, 0.25);
+          } else {
+            stateLabel.innerText = 'ON';
+            stateLabel.classList.remove('text-slate-400');
+            stateLabel.classList.add('text-brass');
+            diode.classList.add('text-amber-300', 'bg-amber-950/60');
+            diode.classList.remove('text-slate-500', 'bg-[#141a24]');
+            playOrganicTone(780, 'square', 0.06, 0.3);
+          }
+          break;
+        case 'rocker_up':
+          playOrganicTone(140, 'triangle', 0.12, 0.45);
+          break;
+        case 'rocker_down':
+          playOrganicTone(110, 'triangle', 0.14, 0.45);
+          break;
+        case 'keycap':
+          // Deep mechanical clack
+          playOrganicTone(240, 'triangle', 0.08, 0.4);
+          playNoiseBurst(0.06, 320);
+          break;
+        case 'ratchet':
+          // Clockwork ratchet clicks
+          playOrganicTone(640, 'sawtooth', 0.03, 0.25);
+          setTimeout(() => playOrganicTone(680, 'sawtooth', 0.03, 0.2), 40);
+          setTimeout(() => playOrganicTone(720, 'sawtooth', 0.03, 0.18), 80);
+          break;
+        case 'jade':
+          // Tibetan Singing Bowl chime
+          playOrganicTone(432, 'sine', 1.2, 0.6);
+          playOrganicTone(864, 'sine', 0.7, 0.25);
+          break;
+      }
+    }
+
+    function updateGain(val) {
+      document.getElementById('gain-readout').innerText = val + '%';
+      if (masterGain && audioCtx) {
+        masterGain.gain.setValueAtTime((val / 100) * 0.9, audioCtx.currentTime);
+      }
+    }
+
+    // --- 3. TAB ROUTING LOGIC ---
+    function switchTab(tabId) {
+      // Hide all panes
+      document.querySelectorAll('.tab-pane').forEach(el => el.classList.remove('active'));
+      
+      // Show selected pane
+      const targetPane = document.getElementById(tabId);
+      if (targetPane) {
+        targetPane.classList.add('active');
+      }
+
+      // Update Nav Button visual styles
+      document.querySelectorAll('.tab-nav-btn').forEach(btn => {
+        btn.classList.remove('text-amber-300');
+        btn.classList.add('text-slate-400');
+        const ind = btn.querySelector('.tab-indicator');
+        if (ind) ind.classList.add('hidden');
+      });
+
+      const activeBtn = document.getElementById('btn-' + tabId);
+      if (activeBtn) {
+        activeBtn.classList.remove('text-slate-400');
+        activeBtn.classList.add('text-amber-300');
+        const activeInd = activeBtn.querySelector('.tab-indicator');
+        if (activeInd) activeInd.classList.remove('hidden');
+      }
+
+      // Update sub-mode header strip based on active tab
+      const subMode = document.getElementById('sub-mode-text');
+      if (tabId === 'tab-board') subMode.innerText = 'VAGAL HARMONIC // 432Hz';
+      if (tabId === 'tab-sound') subMode.innerText = 'ACOUSTIC SUMMING BUS // ACTIVE';
+      if (tabId === 'tab-breathe') subMode.innerText = 'PNEUMATIC CHRONO // BARO-LOCK';
+      if (tabId === 'tab-setup') subMode.innerText = 'HARDWARE CALIBRATION // 180µm';
+
+      // Gentle haptic feedback tone on tab navigation
+      playOrganicTone(320, 'sine', 0.08, 0.2);
+    }
+
+    // --- 4. SENSORY SOUND CONSOLE LOGIC ---
+    function setSoundProfile(profileKey, buttonEl) {
+      document.querySelectorAll('.sound-profile-card').forEach(b => {
+        b.classList.remove('border-2', 'border-brass/70', 'bg-[#141a24]');
+        b.classList.add('border', 'border-[#222834]', 'bg-[#0f131b]');
+        const dot = b.querySelector('.w-2.h-2');
+        if (dot) {
+          dot.className = 'w-2 h-2 rounded-full bg-slate-600 mt-1';
+        }
+      });
+
+      buttonEl.classList.remove('border', 'border-[#222834]', 'bg-[#0f131b]');
+      buttonEl.classList.add('border-2', 'border-brass/70', 'bg-[#141a24]');
+      const activeDot = buttonEl.querySelector('.w-2.h-2');
+      if (activeDot) {
+        activeDot.className = 'w-2 h-2 rounded-full bg-amber-400 led-amber mt-1';
+      }
+
+      if (profileKey === 'brown') playNoiseBurst(0.6, 160);
+      if (profileKey === 'rain') playNoiseBurst(0.4, 420);
+      if (profileKey === 'bowls') { playOrganicTone(216, 'sine', 1.0, 0.4); playOrganicTone(432, 'sine', 0.8, 0.4); }
+      if (profileKey === 'tube') playOrganicTone(60, 'sawtooth', 0.5, 0.3);
+
+      showToast("Engine: " + profileKey.toUpperCase());
+    }
+
+    function playPulseAudio() {
+      playOrganicTone(440, 'sine', 0.12, 0.5);
+      setTimeout(() => playOrganicTone(550, 'sine', 0.12, 0.4), 80);
+      setTimeout(() => playOrganicTone(660, 'sine', 0.2, 0.35), 160);
+      showToast("4-Channel Summing Bus Aligned");
+    }
+
+    const groundingSteps = {
+      5: { title: "PHASE 5: IDENTIFY 5 PHYSICAL OBJECTS", text: "Scan your immediate space. Note 5 distinct textures or materials (wood desk, cold glass, fabric weave, metal rim, paper sheet)." },
+      4: { title: "PHASE 4: TOUCH 4 SURFACES", text: "Physically place your fingertips on 4 different textures. Feel the micro-grit, room temperature, and tactile edge radius." },
+      3: { title: "PHASE 3: HEAR 3 DISTINCT SOUNDS", text: "Focus your hearing on 3 isolate layers: the room hum, distant breeze, or the app's internal 432Hz harmonic drone." },
+      2: { title: "PHASE 2: NOTICE 2 SCENTS", text: "Inhale through your nostrils. Identify two distinct aromas in your surrounding air or on your palms." },
+      1: { title: "PHASE 1: SENSE 1 TASTE", text: "Notice the sensation or moisture in your mouth. Swallow mindfully, resting tongue flat against the roof of the palate." }
+    };
+
+    function setGroundingStep(stepNum) {
+      for (let i = 1; i <= 5; i++) {
+        const btn = document.getElementById('g-step-' + i);
+        if (i === stepNum) {
+          btn.className = 'py-1 rounded bg-amber-500/20 border border-amber-500/50 text-amber-300 font-mono text-xs font-bold';
+        } else {
+          btn.className = 'py-1 rounded bg-[#0a0e16] border border-[#1f2838] text-slate-400 font-mono text-xs hover:border-slate-500';
+        }
+      }
+      const data = groundingSteps[stepNum];
+      document.getElementById('grounding-card-content').innerHTML = `
+        <div class="text-amber-300 font-bold font-mono text-[11px] mb-1">${data.title}</div>
+        <p class="text-slate-300 leading-relaxed text-[11px]">${data.text}</p>
+      `;
+      playOrganicTone(300 + (stepNum * 40), 'sine', 0.15, 0.3);
+    }
+
+    // --- 5. PNEUMATIC BREATHING RHYTHM LOGIC ---
+    let breathInterval = null;
+    let breathPhaseIndex = 0;
+    let currentPattern = 'box'; // 'box', 'vagus', 'coherent'
+
+    const patterns = {
+      box: [
+        { label: 'INHALE', dur: 4, text: 'EXPANDING LUNG CAVITY' },
+        { label: 'HOLD', dur: 4, text: 'OXYGENATING BLOODSTREAM' },
+        { label: 'EXHALE', dur: 4, text: 'RELEASING CHEST CAVITY' },
+        { label: 'REST', dur: 4, text: 'AUTONOMIC EQUILIBRIUM' }
+      ],
+      vagus: [
+        { label: 'INHALE', dur: 4, text: 'NASAL DIAPHRAGM INTAKE' },
+        { label: 'HOLD', dur: 7, text: 'VAGAL NERVE LOCK' },
+        { label: 'EXHALE', dur: 8, text: 'SLOW AUDIBLE PURSE RELEASE' }
+      ],
+      coherent: [
+        { label: 'INHALE', dur: 5.5, text: 'BALANCED HEART-BRAIN SYNC' },
+        { label: 'EXHALE', dur: 5.5, text: 'COHERENT PARASYMPATHETIC FLOW' }
+      ]
+    };
+
+    function setBreathPattern(patternKey, btn) {
+      currentPattern = patternKey;
+      document.querySelectorAll('.breath-chip').forEach(b => {
+        b.className = 'breath-chip flex-1 py-1.5 rounded-lg text-slate-400 hover:text-white';
+      });
+      btn.className = 'breath-chip active flex-1 py-1.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold';
+      breathPhaseIndex = 0;
+      updateBreathDisplay();
+      playOrganicTone(380, 'sine', 0.15, 0.3);
+    }
+
+    function updateBreathDisplay() {
+      const activeList = patterns[currentPattern];
+      const cur = activeList[breathPhaseIndex % activeList.length];
+      document.getElementById('breath-action-label').innerText = cur.label;
+      document.getElementById('breath-timer-count').innerText = cur.dur + ' s';
+      document.getElementById('breath-phase-desc').innerText = cur.text;
+
+      // Arc stroke dashoffset animation
+      const circle = document.getElementById('breath-progress-circle');
+      if (cur.label === 'INHALE') {
+        circle.style.strokeDashoffset = '60';
+        playOrganicTone(240, 'sine', 1.0, 0.25);
+      } else if (cur.label === 'EXHALE') {
+        circle.style.strokeDashoffset = '240';
+        playOrganicTone(180, 'sine', 1.0, 0.25);
+      } else {
+        circle.style.strokeDashoffset = '140';
+      }
+    }
+
+    function toggleBreathCycle() {
+      const activeList = patterns[currentPattern];
+      breathPhaseIndex = (breathPhaseIndex + 1) % activeList.length;
+      updateBreathDisplay();
+      showToast("Phase: " + activeList[breathPhaseIndex].label);
+    }
+
+    let sessionSeconds = 252;
+    function adjustRuntime(delta) {
+      sessionSeconds = Math.max(0, sessionSeconds + delta);
+      const mins = Math.floor(sessionSeconds / 60).toString().padStart(2, '0');
+      const secs = (sessionSeconds % 60).toString().padStart(2, '0');
+      document.getElementById('session-stopwatch').innerText = `${mins}:${secs}`;
+      playOrganicTone(400, 'sine', 0.08, 0.2);
+    }
+
+    // --- 6. HAPTIC & TONE TUNING LOGIC ---
+    function setSubstrate(type, btn) {
+      document.querySelectorAll('.substrate-btn').forEach(b => {
+        b.className = 'substrate-btn p-3 rounded-xl bg-[#0f131b] border border-[#222834] text-left shadow-md hover:border-slate-500 transition-all';
+        const dot = b.querySelector('.w-2.h-2');
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-600';
+      });
+
+      btn.className = 'substrate-btn active p-3 rounded-xl bg-[#141a24] border-2 border-brass/70 text-left shadow-md transition-all';
+      const activeDot = btn.querySelector('.w-2.h-2');
+      if (activeDot) activeDot.className = 'w-2 h-2 rounded-full bg-amber-400 led-amber';
+
+      playOrganicTone(260, 'sine', 0.15, 0.35);
+      showToast("Profile: " + type.toUpperCase());
+    }
+
+    function updateTunerFreq(freq) {
+      document.getElementById('freq-readout').innerText = freq + ' Hz // CAVITY RESONANCE';
+      playOrganicTone(Number(freq), 'sine', 0.06, 0.3);
+    }
+
+    function savePresetNotification() {
+      playOrganicTone(520, 'sine', 0.2, 0.4);
+      setTimeout(() => playOrganicTone(650, 'sine', 0.25, 0.35), 90);
+      showToast("Preset Burned to NVRAM 0x8F");
+    }
+
+    // --- 7. TOAST FEEDBACK ---
+    let toastTimeout = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-message').innerText = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2000);
+    }
+
+    // Initialize display states on startup
+    window.addEventListener('DOMContentLoaded', () => {
+      updateBreathDisplay();
+    });
+  </script>
+</body>
+</html>
