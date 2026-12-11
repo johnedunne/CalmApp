@@ -1,0 +1,561 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Tactile CalmPad — 5x5 Grid Board</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="ca870e6b7d9dc496===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+tailwind.config = {
+  darkMode: 'class',
+  content: [
+    "./screens/**/*.{html,js}",
+    "./components/**/*.{html,js}",
+    "./*.html",
+  ],
+  theme: {
+    extend: {
+      colors: {
+        primary: '#d4a359',
+        'primary-hover': '#f4bb66',
+        'on-primary': '#000000',
+        secondary: '#ffb692',
+        neutral: '#0f131b',
+        accent: '#94a3b8',
+        surface: '#1e293b',
+        'on-surface': '#f8fafc',
+        'on-surface-variant': '#94a3b8',
+        'surface-dim': '#0f172a',
+        'surface-container': '#334155',
+        background: '#0f172a',
+        'text-primary': '#f8fafc',
+        'text-secondary': '#94a3b8',
+        'text-muted': '#64748b',
+        border: '#334155',
+        outline: '#334155',
+        'border-subtle': '#1e293b',
+        error: '#ef4444',
+        success: '#10b981',
+      },
+      fontFamily: {
+        sans: ['"Manrope"', 'sans-serif'],
+        display: ['"Space Grotesk"', 'sans-serif'],
+        headline: ['"Space Grotesk"', 'sans-serif'],
+        title: ['"Space Grotesk"', 'sans-serif'],
+        body: ['"Manrope"', 'sans-serif'],
+        label: ['"Manrope"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '1.2', fontWeight: '700' }],
+        'display-lg-mobile': ['36px', { lineHeight: '1.25', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '1.25', fontWeight: '700' }],
+        'headline-md': ['28px', { lineHeight: '1.25', fontWeight: '600' }],
+        'headline-sm': ['24px', { lineHeight: '1.3', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '1.3', fontWeight: '600' }],
+        'body-md': ['16px', { lineHeight: '1.5', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '1.5', fontWeight: '400' }],
+        'label-sm': ['12px', { lineHeight: '1.5', fontWeight: '500' }],
+      },
+      borderRadius: {
+        sm: '2px',
+        DEFAULT: '4px',
+        md: '6px',
+        lg: '8px',
+        xl: '12px',
+        full: '9999px',
+      },
+      spacing: {
+        xs: '4px',
+        sm: '8px',
+        md: '16px',
+        lg: '24px',
+        xl: '32px',
+      },
+      transitionDuration: {
+        fast: '150ms',
+        standard: '250ms',
+      },
+      transitionTimingFunction: {
+        fast: 'ease-out',
+        standard: 'ease-in-out',
+      },
+    },
+  },
+  plugins: [],
+};
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    * {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body {
+      overscroll-behavior: none;
+      touch-action: manipulation;
+    }
+    .font-mono-tech {
+      font-family: 'Space Mono', monospace;
+    }
+    .chassis-screw {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, #475569 25%, #0f172a 90%);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2), 0 1px 2px rgba(0, 0, 0, 0.85);
+      position: relative;
+    }
+    .chassis-screw::after {
+      content: '';
+      position: absolute;
+      top: 2.5px;
+      left: 1px;
+      width: 4px;
+      height: 1px;
+      background: #020617;
+    }
+    .pad-tile {
+      transition: transform 90ms ease-out, filter 90ms ease-out, box-shadow 90ms ease-out;
+    }
+    .pad-tile:active,
+    .pad-tile.is-pressed {
+      transform: scale(0.92) translateY(2px);
+      filter: brightness(1.18);
+    }
+  </style>
+</head>
+<body class="bg-surface-dim text-on-surface font-body antialiased min-h-[884px] flex flex-col items-center" data-stitch-vh="min-h-[884px]===min-h-screen">
+  <div class="w-full max-w-md min-h-[884px] bg-neutral flex flex-col justify-between border-x border-border-subtle" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Analog Chassis Header -->
+    <header class="px-md py-sm bg-neutral border-b border-border-subtle flex items-center justify-between">
+      <div class="flex items-center gap-sm">
+        <div class="flex items-center gap-1.5 px-sm py-xs rounded-full bg-surface-dim border border-border">
+          <span id="status-led" class="w-2 h-2 rounded-full bg-primary shadow-[0_0_8px_#d4a359]"></span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase tracking-wider">CALM</span>
+        </div>
+        <div class="flex flex-col">
+          <h1 data-design-text-token="title-lg" class="font-headline text-title-lg text-on-surface leading-none tracking-tight">Tactile</h1>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">CalmPad Grid</span>
+        </div>
+      </div>
+
+      <button id="mute-toggle" type="button" aria-label="Toggle Sound" class="w-10 h-10 rounded-lg bg-surface border border-border flex items-center justify-center text-primary hover:bg-surface-container active:scale-95 transition-transform cursor-pointer">
+        <span id="mute-icon" class="material-symbols-outlined text-title-lg">volume_up</span>
+      </button>
+    </header>
+
+    <!-- Main Single-Screen Workspace -->
+    <main class="flex-1 flex flex-col gap-md px-md py-md justify-start">
+
+      <!-- Top Counter: Mechanical Flip Odometer -->
+      <section aria-label="Impulse Counter" class="w-full rounded-xl bg-surface border border-border px-md py-sm relative shadow-sm">
+        <div class="chassis-screw absolute top-1.5 left-1.5"></div>
+        <div class="chassis-screw absolute top-1.5 right-1.5"></div>
+
+        <div class="flex items-center justify-between gap-sm pt-xs">
+          <div class="flex flex-col min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Impulse Tally</span>
+            </div>
+            <span id="active-sound-readout" data-design-text-token="body-sm" class="font-body text-body-sm text-primary truncate">Ready • 432Hz</span>
+          </div>
+
+          <!-- 4-Digit Odometer + Reset -->
+          <div class="flex items-center gap-1.5 flex-shrink-0">
+            <div class="flex items-center gap-1 bg-surface-dim p-1 rounded-lg border border-border-subtle shadow-inner tabular-nums">
+              <span id="digit-3" data-design-text-token="title-lg" class="w-7 h-9 rounded bg-neutral border border-border flex items-center justify-center font-headline text-title-lg text-primary">0</span>
+              <span id="digit-2" data-design-text-token="title-lg" class="w-7 h-9 rounded bg-neutral border border-border flex items-center justify-center font-headline text-title-lg text-primary">1</span>
+              <span id="digit-1" data-design-text-token="title-lg" class="w-7 h-9 rounded bg-neutral border border-border flex items-center justify-center font-headline text-title-lg text-primary">4</span>
+              <span id="digit-0" data-design-text-token="title-lg" class="w-7 h-9 rounded bg-neutral border border-border flex items-center justify-center font-headline text-title-lg text-primary">2</span>
+            </div>
+            <button id="counter-reset" type="button" aria-label="Reset Counter" title="Reset Counter" class="w-9 h-9 rounded-lg bg-surface-container border border-border flex items-center justify-center text-secondary hover:text-on-surface active:scale-95 transition-transform cursor-pointer">
+              <span class="material-symbols-outlined text-body-md">refresh</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5x5 Single-Touch Tactile Grid -->
+      <section aria-label="Tactile Fidget Grid" class="w-full rounded-xl bg-surface-dim border border-border p-md relative shadow-inner">
+        <div class="chassis-screw absolute top-2 left-2"></div>
+        <div class="chassis-screw absolute top-2 right-2"></div>
+        <div class="chassis-screw absolute bottom-2 left-2"></div>
+        <div class="chassis-screw absolute bottom-2 right-2"></div>
+
+        <div class="flex items-center justify-between pb-sm pt-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Single-Touch Matrix</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase tracking-wider">5 × 5 • 25 Tones</span>
+        </div>
+
+        <!-- 5 Tiles Across Grid -->
+        <div id="fidget-grid" class="grid grid-cols-5 gap-xs pb-xs">
+
+          <!-- ROW 1: Silicone Domes (Soft Bubble Pops - Pentatonic C4..A4) -->
+          <button type="button" data-sound="dome" data-freq="261.63" data-name="Silicone C4" aria-label="Silicone Dome C4" class="pad-tile aspect-square rounded-lg bg-surface border border-border p-1.5 flex items-center justify-center shadow-[inset_0_2px_4px_rgba(0,0,0,0.65)] cursor-pointer">
+            <span class="w-full h-full rounded-full bg-gradient-to-br from-secondary via-primary to-surface-container border border-secondary/50 shadow-[0_4px_10px_rgba(212,163,89,0.28),inset_0_2px_3px_rgba(255,255,255,0.45)] flex items-center justify-center">
+              <span class="w-3 h-3 rounded-full bg-on-surface/50"></span>
+            </span>
+          </button>
+
+          <button type="button" data-sound="dome" data-freq="293.66" data-name="Silicone D4" aria-label="Silicone Dome D4" class="pad-tile aspect-square rounded-lg bg-surface border border-border p-1.5 flex items-center justify-center shadow-[inset_0_2px_4px_rgba(0,0,0,0.65)] cursor-pointer">
+            <span class="w-full h-full rounded-full bg-gradient-to-br from-secondary via-primary to-surface-container border border-secondary/50 shadow-[0_4px_10px_rgba(212,163,89,0.28),inset_0_2px_3px_rgba(255,255,255,0.45)] flex items-center justify-center">
+              <span class="w-3 h-3 rounded-full bg-on-surface/50"></span>
+            </span>
+          </button>
+
+          <button type="button" data-sound="dome" data-freq="329.63" data-name="Silicone E4" aria-label="Silicone Dome E4" class="pad-tile aspect-square rounded-lg bg-surface border border-border p-1.5 flex items-center justify-center shadow-[inset_0_2px_4px_rgba(0,0,0,0.65)] cursor-pointer">
+            <span class="w-full h-full rounded-full bg-gradient-to-br from-secondary via-primary to-surface-container border border-secondary/50 shadow-[0_4px_10px_rgba(212,163,89,0.28),inset_0_2px_3px_rgba(255,255,255,0.45)] flex items-center justify-center">
+              <span class="w-3 h-3 rounded-full bg-on-surface/50"></span>
+            </span>
+          </button>
+
+          <button type="button" data-sound="dome" data-freq="392.00" data-name="Silicone G4" aria-label="Silicone Dome G4" class="pad-tile aspect-square rounded-lg bg-surface border border-border p-1.5 flex items-center justify-center shadow-[inset_0_2px_4px_rgba(0,0,0,0.65)] cursor-pointer">
+            <span class="w-full h-full rounded-full bg-gradient-to-br from-secondary via-primary to-surface-container border border-secondary/50 shadow-[0_4px_10px_rgba(212,163,89,0.28),inset_0_2px_3px_rgba(255,255,255,0.45)] flex items-center justify-center">
+              <span class="w-3 h-3 rounded-full bg-on-surface/50"></span>
+            </span>
+          </button>
+
+          <button type="button" data-sound="dome" data-freq="440.00" data-name="Silicone A4" aria-label="Silicone Dome A4" class="pad-tile aspect-square rounded-lg bg-surface border border-border p-1.5 flex items-center justify-center shadow-[inset_0_2px_4px_rgba(0,0,0,0.65)] cursor-pointer">
+            <span class="w-full h-full rounded-full bg-gradient-to-br from-secondary via-primary to-surface-container border border-secondary/50 shadow-[0_4px_10px_rgba(212,163,89,0.28),inset_0_2px_3px_rgba(255,255,255,0.45)] flex items-center justify-center">
+              <span class="w-3 h-3 rounded-full bg-on-surface/50"></span>
+            </span>
+          </button>
+
+          <!-- ROW 2: Brass Detent Switches (Crisp Mechanical Clicks) -->
+          <button type="button" data-sound="click" data-freq="587.33" data-name="Detent 01" aria-label="Brass Detent 01" class="pad-tile aspect-square rounded-lg bg-neutral border border-primary/50 p-1.5 flex items-center justify-center shadow-[0_3px_8px_rgba(0,0,0,0.7),inset_0_1px_1px_rgba(212,163,89,0.25)] cursor-pointer">
+            <span class="w-full h-full rounded-full bg-surface border-2 border-primary/70 flex items-center justify-center shadow-inner">
+              <span class="w-2.5 h-2.5 rounded-full bg-primary shadow-[0_0_8px_#d4a359]"></span>
+            </span>
+          </button>
+
+          <button type="button" data-sound="click" data-freq="659.25" data-name="Detent 02" aria-label="Brass Detent 02" class="pad-tile aspect-square rounded-lg bg-neutral border border-primary/50 p-1.5 flex items-center justify-center shadow-[0_3px_8px_rgba(0,0,0,0.7),inset_0_1px_1px_rgba(212,163,89,0.25)] cursor-pointer">
+            <span class="w-full h-full rounded-full bg-surface border-2 border-primary/70 flex items-center justify-center shadow-inner">
+              <span class="w-2.5 h-2.5 rounded-full bg-secondary shadow-[0_0_8px_#ffb692]"></span>
+            </span>
+          </button>
+
+          <button type="button" data-sound="click" data-freq="783.99" data-name="Detent 03" aria-label="Brass Detent 03" class="pad-tile aspect-square rounded-lg bg-neutral border border-primary/50 p-1.5 flex items-center justify-center shadow-[0_3px_8px_rgba(0,0,0,0.7),inset_0_1px_1px_rgba(212,163,89,0.25)] cursor-pointer">
+            <span class="w-full h-full rounded-full bg-surface border-2 border-primary/70 flex items-center justify-center shadow-inner">
+              <span class="w-2.5 h-2.5 rounded-full bg-primary shadow-[0_0_8px_#d4a359]"></span>
+            </span>
+          </button>
+
+          <button type="button" data-sound="click" data-freq="880.00" data-name="Detent 04" aria-label="Brass Detent 04" class="pad-tile aspect-square rounded-lg bg-neutral border border-primary/50 p-1.5 flex items-center justify-center shadow-[0_3px_8px_rgba(0,0,0,0.7),inset_0_1px_1px_rgba(212,163,89,0.25)] cursor-pointer">
+            <span class="w-full h-full rounded-full bg-surface border-2 border-primary/70 flex items-center justify-center shadow-inner">
+              <span class="w-2.5 h-2.5 rounded-full bg-secondary shadow-[0_0_8px_#ffb692]"></span>
+            </span>
+          </button>
+
+          <button type="button" data-sound="click" data-freq="1046.50" data-name="Detent 05" aria-label="Brass Detent 05" class="pad-tile aspect-square rounded-lg bg-neutral border border-primary/50 p-1.5 flex items-center justify-center shadow-[0_3px_8px_rgba(0,0,0,0.7),inset_0_1px_1px_rgba(212,163,89,0.25)] cursor-pointer">
+            <span class="w-full h-full rounded-full bg-surface border-2 border-primary/70 flex items-center justify-center shadow-inner">
+              <span class="w-2.5 h-2.5 rounded-full bg-primary shadow-[0_0_8px_#d4a359]"></span>
+            </span>
+          </button>
+
+          <!-- ROW 3: Vintage MX Keycaps (Deep Tactile Thocks) -->
+          <button type="button" data-sound="thock" data-freq="130.81" data-name="MX Key 01" aria-label="MX Key 01" class="pad-tile aspect-square rounded-lg bg-surface-dim border border-border p-1 flex items-center justify-center shadow-[0_4px_8px_rgba(0,0,0,0.75)] cursor-pointer">
+            <span class="w-full h-full rounded-md bg-gradient-to-b from-surface-container to-surface border-t border-accent/40 border-b-2 border-neutral flex flex-col items-center justify-center">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary font-semibold">K1</span>
+            </span>
+          </button>
+
+          <button type="button" data-sound="thock" data-freq="146.83" data-name="MX Key 02" aria-label="MX Key 02" class="pad-tile aspect-square rounded-lg bg-surface-dim border border-border p-1 flex items-center justify-center shadow-[0_4px_8px_rgba(0,0,0,0.75)] cursor-pointer">
+            <span class="w-full h-full rounded-md bg-gradient-to-b from-surface-container to-surface border-t border-accent/40 border-b-2 border-neutral flex flex-col items-center justify-center">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary font-semibold">K2</span>
+            </span>
+          </button>
+
+          <button type="button" data-sound="thock" data-freq="164.81" data-name="MX Key 03" aria-label="MX Key 03" class="pad-tile aspect-square rounded-lg bg-surface-dim border border-border p-1 flex items-center justify-center shadow-[0_4px_8px_rgba(0,0,0,0.75)] cursor-pointer">
+            <span class="w-full h-full rounded-md bg-gradient-to-b from-surface-container to-surface border-t border-accent/40 border-b-2 border-neutral flex flex-col items-center justify-center">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary font-semibold">K3</span>
+            </span>
+          </button>
+
+          <button type="button" data-sound="thock" data-freq="196.00" data-name="MX Key 04" aria-label="MX Key 04" class="pad-tile aspect-square rounded-lg bg-surface-dim border border-border p-1 flex items-center justify-center shadow-[0_4px_8px_rgba(0,0,0,0.75)] cursor-pointer">
+            <span class="w-full h-full rounded-md bg-gradient-to-b from-surface-container to-surface border-t border-accent/40 border-b-2 border-neutral flex flex-col items-center justify-center">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary font-semibold">K4</span>
+            </span>
+          </button>
+
+          <button type="button" data-sound="thock" data-freq="220.00" data-name="MX Key 05" aria-label="MX Key 05" class="pad-tile aspect-square rounded-lg bg-surface-dim border border-border p-1 flex items-center justify-center shadow-[0_4px_8px_rgba(0,0,0,0.75)] cursor-pointer">
+            <span class="w-full h-full rounded-md bg-gradient-to-b from-surface-container to-surface border-t border-accent/40 border-b-2 border-neutral flex flex-col items-center justify-center">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary font-semibold">K5</span>
+            </span>
+          </button>
+
+          <!-- ROW 4: Fluted Wood & Stone Pads (Warm Woodblock / Marimba) -->
+          <button type="button" data-sound="wood" data-freq="349.23" data-name="Wood F4" aria-label="Fluted Wood F4" class="pad-tile aspect-square rounded-lg bg-surface border border-border p-1.5 flex flex-col items-center justify-center gap-1 shadow-[0_3px_6px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.08)] cursor-pointer">
+            <span class="w-4/5 h-0.5 rounded-full bg-primary/60"></span>
+            <span class="w-4/5 h-0.5 rounded-full bg-primary/40"></span>
+            <span class="w-4/5 h-0.5 rounded-full bg-primary/60"></span>
+          </button>
+
+          <button type="button" data-sound="wood" data-freq="392.00" data-name="Wood G4" aria-label="Fluted Wood G4" class="pad-tile aspect-square rounded-lg bg-surface border border-border p-1.5 flex flex-col items-center justify-center gap-1 shadow-[0_3px_6px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.08)] cursor-pointer">
+            <span class="w-4/5 h-0.5 rounded-full bg-primary/60"></span>
+            <span class="w-4/5 h-0.5 rounded-full bg-primary/40"></span>
+            <span class="w-4/5 h-0.5 rounded-full bg-primary/60"></span>
+          </button>
+
+          <button type="button" data-sound="wood" data-freq="440.00" data-name="Wood A4" aria-label="Fluted Wood A4" class="pad-tile aspect-square rounded-lg bg-surface border border-border p-1.5 flex flex-col items-center justify-center gap-1 shadow-[0_3px_6px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.08)] cursor-pointer">
+            <span class="w-4/5 h-0.5 rounded-full bg-primary/60"></span>
+            <span class="w-4/5 h-0.5 rounded-full bg-primary/40"></span>
+            <span class="w-4/5 h-0.5 rounded-full bg-primary/60"></span>
+          </button>
+
+          <button type="button" data-sound="wood" data-freq="523.25" data-name="Wood C5" aria-label="Fluted Wood C5" class="pad-tile aspect-square rounded-lg bg-surface border border-border p-1.5 flex flex-col items-center justify-center gap-1 shadow-[0_3px_6px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.08)] cursor-pointer">
+            <span class="w-4/5 h-0.5 rounded-full bg-primary/60"></span>
+            <span class="w-4/5 h-0.5 rounded-full bg-primary/40"></span>
+            <span class="w-4/5 h-0.5 rounded-full bg-primary/60"></span>
+          </button>
+
+          <button type="button" data-sound="wood" data-freq="587.33" data-name="Wood D5" aria-label="Fluted Wood D5" class="pad-tile aspect-square rounded-lg bg-surface border border-border p-1.5 flex flex-col items-center justify-center gap-1 shadow-[0_3px_6px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.08)] cursor-pointer">
+            <span class="w-4/5 h-0.5 rounded-full bg-primary/60"></span>
+            <span class="w-4/5 h-0.5 rounded-full bg-primary/40"></span>
+            <span class="w-4/5 h-0.5 rounded-full bg-primary/60"></span>
+          </button>
+
+          <!-- ROW 5: Harmonic Singing Bowls (432Hz–852Hz Chimes) -->
+          <button type="button" data-sound="bowl" data-freq="432" data-name="Bowl 432Hz" aria-label="Singing Bowl 432Hz" class="pad-tile aspect-square rounded-lg bg-neutral border border-success/50 p-1.5 flex items-center justify-center shadow-[0_4px_10px_rgba(16,185,129,0.16)] cursor-pointer">
+            <span class="w-full h-full rounded-full border border-success/60 bg-surface flex items-center justify-center">
+              <span class="w-2.5 h-2.5 rounded-full bg-success shadow-[0_0_8px_#10b981]"></span>
+            </span>
+          </button>
+
+          <button type="button" data-sound="bowl" data-freq="528" data-name="Bowl 528Hz" aria-label="Singing Bowl 528Hz" class="pad-tile aspect-square rounded-lg bg-neutral border border-success/50 p-1.5 flex items-center justify-center shadow-[0_4px_10px_rgba(16,185,129,0.16)] cursor-pointer">
+            <span class="w-full h-full rounded-full border border-success/60 bg-surface flex items-center justify-center">
+              <span class="w-2.5 h-2.5 rounded-full bg-success shadow-[0_0_8px_#10b981]"></span>
+            </span>
+          </button>
+
+          <button type="button" data-sound="bowl" data-freq="639" data-name="Bowl 639Hz" aria-label="Singing Bowl 639Hz" class="pad-tile aspect-square rounded-lg bg-neutral border border-success/50 p-1.5 flex items-center justify-center shadow-[0_4px_10px_rgba(16,185,129,0.16)] cursor-pointer">
+            <span class="w-full h-full rounded-full border border-success/60 bg-surface flex items-center justify-center">
+              <span class="w-2.5 h-2.5 rounded-full bg-success shadow-[0_0_8px_#10b981]"></span>
+            </span>
+          </button>
+
+          <button type="button" data-sound="bowl" data-freq="741" data-name="Bowl 741Hz" aria-label="Singing Bowl 741Hz" class="pad-tile aspect-square rounded-lg bg-neutral border border-success/50 p-1.5 flex items-center justify-center shadow-[0_4px_10px_rgba(16,185,129,0.16)] cursor-pointer">
+            <span class="w-full h-full rounded-full border border-success/60 bg-surface flex items-center justify-center">
+              <span class="w-2.5 h-2.5 rounded-full bg-success shadow-[0_0_8px_#10b981]"></span>
+            </span>
+          </button>
+
+          <button type="button" data-sound="bowl" data-freq="852" data-name="Bowl 852Hz" aria-label="Singing Bowl 852Hz" class="pad-tile aspect-square rounded-lg bg-neutral border border-success/50 p-1.5 flex items-center justify-center shadow-[0_4px_10px_rgba(16,185,129,0.16)] cursor-pointer">
+            <span class="w-full h-full rounded-full border border-success/60 bg-surface flex items-center justify-center">
+              <span class="w-2.5 h-2.5 rounded-full bg-success shadow-[0_0_8px_#10b981]"></span>
+            </span>
+          </button>
+
+        </div>
+      </section>
+
+      <!-- Bottom Texture Legend Strip -->
+      <section aria-label="Sound Texture Key" class="w-full rounded-xl bg-surface border border-border-subtle px-md py-sm flex items-center justify-between gap-sm">
+        <div class="flex items-center gap-xs">
+          <span class="material-symbols-outlined text-primary text-body-md">touch_app</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Dome • Detent • MX • Wood • Bowl</span>
+        </div>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">432Hz</span>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    (function initTactileGrid() {
+      let audioCtx = null;
+      let isMuted = false;
+      let tally = 142;
+
+      const readoutEl = document.getElementById('active-sound-readout');
+      const muteBtn = document.getElementById('mute-toggle');
+      const muteIcon = document.getElementById('mute-icon');
+      const resetBtn = document.getElementById('counter-reset');
+      const statusLed = document.getElementById('status-led');
+
+      function getCtx() {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        return audioCtx;
+      }
+
+      function renderOdometer() {
+        const clamped = Math.min(9999, Math.max(0, tally));
+        const str = String(clamped).padStart(4, '0');
+        for (let i = 0; i < 4; i++) {
+          const digitEl = document.getElementById('digit-' + (3 - i));
+          if (digitEl) {
+            digitEl.textContent = str[i];
+          }
+        }
+        const lastDigit = document.getElementById('digit-0');
+        if (lastDigit) {
+          lastDigit.classList.add('text-secondary');
+          setTimeout(() => lastDigit.classList.remove('text-secondary'), 140);
+        }
+      }
+
+      function playPadSound(kind, baseFreq) {
+        if (isMuted) return;
+        try {
+          const ctx = getCtx();
+          const now = ctx.currentTime;
+
+          if (kind === 'dome') {
+            // Soft silicone droplet pop with gentle upward pitch bend
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(baseFreq * 0.78, now);
+            osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.15, now + 0.09);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.24, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.35);
+          } else if (kind === 'click') {
+            // Crisp brass detent microswitch click + metallic transient
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(baseFreq * 1.6, now);
+            osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.45, now + 0.035);
+            gain.gain.setValueAtTime(0.22, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.06);
+          } else if (kind === 'thock') {
+            // Deep PBT MX keycap thock with low-pass filter
+            const osc = ctx.createOscillator();
+            const filter = ctx.createBiquadFilter();
+            const gain = ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(baseFreq, now);
+            osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.55, now + 0.08);
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(480, now);
+            gain.gain.setValueAtTime(0.28, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.12);
+          } else if (kind === 'wood') {
+            // Warm marimba / woodblock resonant knock
+            const osc = ctx.createOscillator();
+            const overtone = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            overtone.type = 'triangle';
+            osc.frequency.setValueAtTime(baseFreq, now);
+            overtone.frequency.setValueAtTime(baseFreq * 2.5, now);
+            gain.gain.setValueAtTime(0.22, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+            osc.connect(gain);
+            overtone.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            overtone.start(now);
+            osc.stop(now + 0.23);
+            overtone.stop(now + 0.08);
+          } else if (kind === 'bowl') {
+            // Harmonic singing bowl with gentle shimmer overtone
+            const osc1 = ctx.createOscillator();
+            const osc2 = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc1.type = 'sine';
+            osc2.type = 'sine';
+            osc1.frequency.setValueAtTime(baseFreq, now);
+            osc2.frequency.setValueAtTime(baseFreq * 1.5, now);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.18, now + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
+            osc1.connect(gain);
+            osc2.connect(gain);
+            gain.connect(ctx.destination);
+            osc1.start(now);
+            osc2.start(now);
+            osc1.stop(now + 1.2);
+            osc2.stop(now + 1.2);
+          }
+        } catch (err) {
+          // Safeguard for restricted audio contexts
+        }
+      }
+
+      document.querySelectorAll('#fidget-grid .pad-tile').forEach((btn) => {
+        btn.addEventListener('pointerdown', () => {
+          const kind = btn.getAttribute('data-sound');
+          const freq = parseFloat(btn.getAttribute('data-freq'));
+          const name = btn.getAttribute('data-name');
+
+          btn.classList.add('is-pressed');
+          setTimeout(() => btn.classList.remove('is-pressed'), 120);
+
+          playPadSound(kind, freq);
+          tally++;
+          renderOdometer();
+
+          if (readoutEl) {
+            readoutEl.textContent = name + ' • ' + Math.round(freq) + 'Hz';
+          }
+          if (statusLed) {
+            statusLed.classList.add('scale-125');
+            setTimeout(() => statusLed.classList.remove('scale-125'), 120);
+          }
+        });
+      });
+
+      if (muteBtn) {
+        muteBtn.addEventListener('pointerdown', () => {
+          isMuted = !isMuted;
+          if (muteIcon) {
+            muteIcon.textContent = isMuted ? 'volume_off' : 'volume_up';
+          }
+          muteBtn.classList.toggle('text-on-surface-variant', isMuted);
+          muteBtn.classList.toggle('text-primary', !isMuted);
+          if (readoutEl) {
+            readoutEl.textContent = isMuted ? 'Audio Muted' : 'Audio Active • 432Hz';
+          }
+        });
+      }
+
+      if (resetBtn) {
+        resetBtn.addEventListener('pointerdown', () => {
+          tally = 0;
+          renderOdometer();
+          playPadSound('click', 220);
+          if (readoutEl) {
+            readoutEl.textContent = 'Counter Reset • Ready';
+          }
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>
